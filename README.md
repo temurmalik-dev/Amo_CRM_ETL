@@ -16,9 +16,8 @@ amoCRM'dan **kompaniyalar (companies)**, **kontaktlar (contacts)** va **bitimlar
 8. [Natijani tekshirish](#8-natijani-tekshirish)
 9. [Ishga tushish vaqtini o'zgartirish](#9-ishga-tushish-vaqtini-ozgartirish)
 10. [Skriptlarni Airflow'siz ishga tushirish](#10-skriptlarni-airflowsiz-ishga-tushirish)
-11. [Xatolar va yechimlari](#11-xatolar-va-yechimlari)
-12. [Foydali buyruqlar](#12-foydali-buyruqlar)
-13. [Xavfsizlik](#13-xavfsizlik)
+11. [Foydali buyruqlar](#11-foydali-buyruqlar)
+12. [Xavfsizlik](#12-xavfsizlik)
 
 ---
 
@@ -213,7 +212,14 @@ docker compose ps
 docker compose exec airflow-worker python -c "import socket; s=socket.create_connection(('host.docker.internal',5432),5); print('OK')"
 ```
 
-Oxirida **`OK`** chiqishi kerak (`FERNET_KEY` haqidagi ogohlantirishlarga e'tibor bermang). Chiqmasa, [11-bo'limga](#11-xatolar-va-yechimlari) qarang.
+Oxirida **`OK`** chiqishi kerak (`FERNET_KEY` haqidagi ogohlantirishlarga e'tibor bermang).
+
+Agar `OK` chiqmasa, Postgres tashqi ulanishni qabul qilmayapti. Quyidagilarni qiling:
+
+1. `postgresql.conf` da `listen_addresses = '*'` qiling.
+2. `pg_hba.conf` oxiriga `host all all 172.16.0.0/12 scram-sha-256` qatorini qo'shing.
+3. `Win+R` → `services.msc` → postgresql xizmatini **Restart** qiling.
+4. Windows Firewall'da 5432 portga ruxsat bering.
 
 ### 9-qadam. Brauzerda oching
 
@@ -390,30 +396,7 @@ Tez sinash uchun skriptlarni to'g'ridan-to'g'ri ishga tushirish mumkin:
 
 ---
 
-## 11. Xatolar va yechimlari
-
-| Xato | Sabab | Yechim |
-|---|---|---|
-| `failed to fetch anonymous token ... auth.docker.io` | Docker Hub'ga ulanish bloklangan | VPN yoqing yoki Docker Desktop → Settings → Docker Engine'ga `{"dns": ["8.8.8.8","1.1.1.1"]}` qo'shib, Apply & restart qiling |
-| `airflow-apiserver is unhealthy` | Konfiguratsiya xatosi yoki RAM yetishmasligi | `docker compose logs airflow-apiserver --tail 60` ni o'qing. RAM kam bo'lsa, `C:\Users\<ism>\.wslconfig` ga `[wsl2]` va `memory=6GB` yozing, `wsl --shutdown` qiling, Docker'ni qayta yoqing |
-| DAG Import Error: `NameError: PROJECT_DIR is not defined` | `etl.py` da o'zgaruvchi yo'q | `PROJECT_DIR = "/opt/airflow/project"` qatorini qo'shing |
-| `cd: /opt/airflow/project: No such file or directory` | Loyiha papkasi konteynerga ulanmagan | `docker-compose.yaml` da `- ./:/opt/airflow/project` borligini tekshiring, so'ng `docker compose down` va `docker compose up -d` |
-| `ModuleNotFoundError: No module named '...'` | Kutubxona o'rnatilmagan | `.env` dagi `_PIP_ADDITIONAL_REQUIREMENTS` ni tekshiring, so'ng `docker compose down` va `docker compose up -d` |
-| `FileNotFoundError: auth.json` | `auth.json` yaratilmagan | 5-bo'lim 5-qadam. Fayl `config.py` bilan bir papkada bo'lsin |
-| `KeyError: 'subdomain'` (yoki boshqa kalit) | `auth.json` to'liq emas | `auth_example.json` dagi barcha kalitlar `auth.json` da bo'lsin |
-| `connection to server at "localhost" ... Connection refused` | Konteynerda `localhost` konteynerning o'zi | `config.py` da `host="host.docker.internal"` bo'lsin |
-| `host.docker.internal` ga ham ulanmayapti | Postgres tashqi ulanishni qabul qilmayapti | 1) `postgresql.conf` da `listen_addresses = '*'` 2) `pg_hba.conf` ga `host all all 172.16.0.0/12 scram-sha-256` qo'shing 3) `services.msc` da Postgres'ni Restart qiling 4) Firewall'da 5432 portga ruxsat bering |
-| `password authentication failed` | `auth.json` da baza foydalanuvchisi yoki paroli noto'g'ri | `db_user`, `db_password` ni tekshiring |
-| `database "..." does not exist` | Baza yaratilmagan | 5-bo'lim 4-qadam. `db_name` baza nomiga mos bo'lsin |
-| amoCRM `401` / `403` | Token noto'g'ri, o'chirilgan yoki huquq yetarli emas | Yangi uzoq muddatli token yarating, `auth.json` ga yozing |
-| amoCRM `429 Too Many Requests` | So'rovlar chegarasi oshgan | 9-bo'limdagi ketma-ket ishga tushirish usulini qo'llang |
-| `RuntimeError: ...-sahifani 5 marta urinib ham olib bo'lmadi` | amoCRM yoki internet uzilgan | Task o'zi qayta uriniladi. Doimiy bo'lsa, internet va amoCRM holatini tekshiring |
-| Bir nechta run bir vaqtda ishlayapti | Trigger ko'p marta bosilgan | `etl.py` da `max_active_runs=1` borligini tekshiring, eski run'larni Runs bo'limidan o'chiring |
-| `FERNET_KEY variable is not set` | Zararsiz ogohlantirish | E'tibor bermang |
-
----
-
-## 12. Foydali buyruqlar
+## 11. Foydali buyruqlar
 
 ```powershell
 # Konteynerlar holati
@@ -441,7 +424,7 @@ docker compose down -v
 
 ---
 
-## 13. Xavfsizlik
+## 12. Xavfsizlik
 
 - `auth.json` va `.env` fayllarini **hech qachon** GitHub'ga yuklamang. Ular `.gitignore` da turibdi. Tekshirish: `git ls-files` ro'yxatida bu fayllar bo'lmasligi kerak.
 - Token yoki parol tasodifan GitHub'ga tushib qolsa, uni darhol almashtiring (faylni o'chirish yetarli emas, tarixda qoladi).
