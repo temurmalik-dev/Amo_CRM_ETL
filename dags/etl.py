@@ -11,7 +11,7 @@ with DAG(
     dag_id="amo_etl",
     description="AmoCRM -> Postgres ETL",
     start_date=pendulum.datetime(2025, 1, 1, tz="Asia/Tashkent"),
-    schedule="15 5  * * *",  # har kuni soat 08:00
+    schedule="15 5  * * *", 
     catchup=False,
     default_args = {
         "owner": "temurmalik",
