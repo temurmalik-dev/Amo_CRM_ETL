@@ -1,0 +1,17 @@
+# Maxfiy ma'lumotlar
+auth.json
+.env
+
+# Python
+__pycache__/
+*.pyc
+my_env/
+.venv/
+
+# Airflow
+logs/
+config/
+plugins/
+
+# VS Code
+.vscode/

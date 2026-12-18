@@ -1,0 +1,7 @@
+{
+  "db_user": "",
+  "db_password": "",
+  "db_port": 5432,
+  "db_name": "",
+  "amo_token": ""
+}
